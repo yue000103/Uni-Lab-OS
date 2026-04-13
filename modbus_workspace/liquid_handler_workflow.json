@@ -1,0 +1,239 @@
+{
+    "register_node_list_from_csv_path": {
+        "path": "modbus_workspace/liquid_handler.csv",
+        "skip_coil_addr_convert": true
+    },
+    "create_flow": [
+        {
+            "name": "开清洗液阀",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_wash_start", "node_name": "PP_WASH_START", "mode": "write", "value": true}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_wash_start",
+                        "write_functions": ["write_wash_start"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "开废液阀",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_waste_start", "node_name": "PP_WASTE_START", "mode": "write", "value": true}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_waste_start",
+                        "write_functions": ["write_waste_start"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "启动蠕动泵等待完成",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_pp_start", "node_name": "PP_START", "mode": "write", "value": true},
+                        {"func_name": "read_pp_done", "node_name": "PP_DONE", "mode": "read", "value": 1}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "wait_pp_done",
+                        "write_functions": ["write_pp_start"],
+                        "condition_functions": ["read_pp_done"],
+                        "stop_condition_expression": "read_pp_done[0]"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": {
+                        "func_name": "reset_pp_done",
+                        "node_name": "PP_DONE",
+                        "mode": "write",
+                        "value": false
+                    }
+                }
+            ]
+        },
+        {
+            "name": "关清洗液阀",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_wash_stop", "node_name": "PP_WASH_STOP", "mode": "write", "value": true}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_wash_stop",
+                        "write_functions": ["write_wash_stop"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "关废液阀",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_waste_stop", "node_name": "PP_WASTE_STOP", "mode": "write", "value": true}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_waste_stop",
+                        "write_functions": ["write_waste_stop"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "注射针下降",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_inj_down", "node_name": "INJ_TOGGLE", "mode": "write", "value": true}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_inj_down",
+                        "write_functions": ["write_inj_down"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "注射针上升",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_inj_up", "node_name": "INJ_TOGGLE", "mode": "write", "value": false}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_inj_up",
+                        "write_functions": ["write_inj_up"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "等待2秒",
+            "action": [
+                {"delay_seconds": 2, "func_name": "wait_2s"}
+            ]
+        },
+        {
+            "name": "设置齿轮泵时间低字",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_gp_time_low", "node_name": "GP_TIME_LOW", "mode": "write", "value": 5000}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_gp_time_low",
+                        "write_functions": ["write_gp_time_low"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "设置齿轮泵时间高字",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_gp_time_high", "node_name": "GP_TIME_HIGH", "mode": "write", "value": 0}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "do_gp_time_high",
+                        "write_functions": ["write_gp_time_high"],
+                        "condition_functions": [],
+                        "stop_condition_expression": "True"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": null
+                }
+            ]
+        },
+        {
+            "name": "启动齿轮泵等待完成",
+            "action": [
+                {
+                    "address_function_to_create": [
+                        {"func_name": "write_gp_start", "node_name": "GP_START", "mode": "write", "value": true},
+                        {"func_name": "read_gp_done", "node_name": "GP_DONE", "mode": "read", "value": 1}
+                    ],
+                    "create_init_function": null,
+                    "create_start_function": {
+                        "func_name": "wait_gp_done",
+                        "write_functions": ["write_gp_start"],
+                        "condition_functions": ["read_gp_done"],
+                        "stop_condition_expression": "read_gp_done[0]"
+                    },
+                    "create_stop_function": null,
+                    "create_cleanup_function": {
+                        "func_name": "reset_gp_done",
+                        "node_name": "GP_DONE",
+                        "mode": "write",
+                        "value": false
+                    }
+                }
+            ]
+        },
+        {
+            "name": "蠕动泵清洗",
+            "action": ["开清洗液阀", "开废液阀", "启动蠕动泵等待完成", "关清洗液阀", "关废液阀"]
+        },
+        {
+            "name": "注射针操作",
+            "action": ["注射针下降", "等待2秒", "注射针上升", "等待2秒"]
+        },
+        {
+            "name": "齿轮泵喷淋",
+            "action": ["设置齿轮泵时间低字", "设置齿轮泵时间高字", "启动齿轮泵等待完成"]
+        },
+        {
+            "name": "蠕动泵转移",
+            "action": ["启动蠕动泵等待完成"]
+        },
+        {
+            "name": "完整液体处理流程",
+            "action": ["蠕动泵清洗", "注射针操作", "齿轮泵喷淋", "蠕动泵转移"]
+        }
+    ],
+    "execute_flow": [
+        "完整液体处理流程"
+    ]
+}

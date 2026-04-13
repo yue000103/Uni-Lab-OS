@@ -56,7 +56,7 @@ class Coil(Base):
         resp =  self._client.read_coils(
                 address = self.address,
                 count = value,
-                slave = slave)
+                device_id = slave)
 
         return resp.bits, resp.isError()
 
@@ -69,37 +69,32 @@ class Coil(Base):
             return self._client.write_coils(
                     address = self.address,
                     values = [bool(v) for v in value],
-                    slave = slave).isError()
+                    device_id = slave).isError()
         else:
             return self._client.write_coil(
                     address = self.address,
                     value = bool(value),
-                    slave = slave).isError()
+                    device_id = slave).isError()
 
 
 class DiscreteInputs(Base):
     def __init__(self, client,name, address: int, data_type: DataType):
-        super().__init__(client, name, address, DeviceType.COIL, data_type)
+        super().__init__(client, name, address, DeviceType.DISCRETE_INPUTS, data_type)
 
     def read(self, value, data_type: Optional[DataType] = None, word_order: WorderOrder = WorderOrder.BIG, slave = 1,) -> Tuple[Union[int, float, str, list[bool], list[int], list[float]], bool]:
-        if not data_type and not self._data_type:
-            raise ValueError('data type is required')
-        if not data_type:
-            data_type = self._data_type
         resp = self._client.read_discrete_inputs(
                 self.address,
                 count = value,
-                slave = slave)
+                device_id = slave)
 
-        # noinspection PyTypeChecker
-        return self._client.convert_from_registers(resp.registers, data_type, word_order=word_order.value), resp.isError()
+        return resp.bits, resp.isError()
 
     def write(self,value: Union[int, float, bool, str, list[bool], list[int], list[float]], data_type: Optional[DataType ]= None, word_order: WorderOrder = WorderOrder.LITTLE, slave = 1) -> bool:
         raise ValueError('discrete inputs only support read')
 
 class HoldRegister(Base):
     def __init__(self, client,name, address: int, data_type: DataType):
-        super().__init__(client, name, address, DeviceType.COIL, data_type)
+        super().__init__(client, name, address, DeviceType.HOLD_REGISTER, data_type)
 
     def read(self, value, data_type: Optional[DataType] = None, word_order: WorderOrder = WorderOrder.BIG, slave = 1,) -> Tuple[Union[int, float, str, list[bool], list[int], list[float]], bool]:
         if not data_type and not self._data_type:
@@ -111,7 +106,7 @@ class HoldRegister(Base):
         resp = self._client.read_holding_registers(
                 address = self.address,
                 count = value,
-                slave = slave)
+                device_id = slave)
         # noinspection PyTypeChecker
         return self._client.convert_from_registers(resp.registers, data_type, word_order=word_order.value), resp.isError()
 
@@ -125,21 +120,21 @@ class HoldRegister(Base):
 
         if isinstance(value , bool):
             if value:
-                return self._client.write_register(self.address, 1, slave= slave).isError()
+                return self._client.write_register(self.address, 1, device_id=slave).isError()
             else:
-                return self._client.write_register(self.address, 0, slave= slave).isError()
+                return self._client.write_register(self.address, 0, device_id=slave).isError()
         elif isinstance(value, int):
-            return self._client.write_register(self.address, value, slave= slave).isError()
+            return self._client.write_register(self.address, value, device_id=slave).isError()
         else:
             # noinspection PyTypeChecker
             encoder_resp = self._client.convert_to_registers(value, data_type=data_type, word_order=word_order.value)
-            return self._client.write_registers(self.address, encoder_resp, slave=slave).isError()
+            return self._client.write_registers(self.address, encoder_resp, device_id=slave).isError()
 
 
 
 class InputRegister(Base):
     def __init__(self, client,name, address: int, data_type: DataType):
-        super().__init__(client, name, address, DeviceType.COIL, data_type)
+        super().__init__(client, name, address, DeviceType.INPUT_REGISTER, data_type)
 
 
     def read(self, value, data_type: Optional[DataType] = None, word_order: WorderOrder = WorderOrder.BIG, slave = 1) -> Tuple[Union[int, float, str, list[bool], list[int], list[float]], bool]:
@@ -149,10 +144,10 @@ class InputRegister(Base):
         if not data_type:
             data_type = self._data_type
 
-        resp = self._client.read_holding_registers(
+        resp = self._client.read_input_registers(
                 address = self.address,
                 count = value,
-                slave = slave)
+                device_id = slave)
         # noinspection PyTypeChecker
         return self._client.convert_from_registers(resp.registers, data_type, word_order=word_order.value), resp.isError()
 

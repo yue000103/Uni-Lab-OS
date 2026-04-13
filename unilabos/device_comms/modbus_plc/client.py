@@ -114,7 +114,7 @@ class BaseClient(UniversalDriver):
             raise ValueError('client is not initialized')
 
     @classmethod
-    def load_csv(cls, file_path: str):
+    def load_csv(cls, file_path: str, skip_coil_addr_convert: bool = False):
         df = pd.read_csv(file_path)
         df = df.drop_duplicates(subset='Name', keep='first') # FIXME: 重复的数据应该报错
         data_dict = df.set_index('Name').to_dict(orient='index')
@@ -126,7 +126,7 @@ class BaseClient(UniversalDriver):
             if not deviceType or not addr:
                 continue
 
-            if deviceType == DeviceType.COIL.value:
+            if deviceType == DeviceType.COIL.value and not skip_coil_addr_convert:
                 byteAddr = int(addr / 10)
                 bitAddr = addr % 10
                 addr = byteAddr * 8 + bitAddr
@@ -151,10 +151,10 @@ class BaseClient(UniversalDriver):
     def get_node_registry(self) -> Dict[str, ModbusNodeBase]:
         return self._node_registry
 
-    def register_node_list_from_csv_path(self, path: str = None) -> "BaseClient":
+    def register_node_list_from_csv_path(self, path: str = None, skip_coil_addr_convert: bool = False) -> "BaseClient":
         if path is None:
             path = self.DEFAULT_ADDRESS_PATH
-        nodes = self.load_csv(path)
+        nodes = self.load_csv(path, skip_coil_addr_convert=skip_coil_addr_convert)
         return self.register_node_list(nodes)
 
     def register_node_list(self, node_list: List[ModbusNode]) -> "BaseClient":
@@ -248,9 +248,9 @@ class BaseClient(UniversalDriver):
                 try:
                     if init and not self.call_lifecycle_fn(workflow, init):
                         raise ValueError(f"{workflow.name} init action failed")
-                    if not self.call_lifecycle_fn(workflow, start):
+                    if start and not self.call_lifecycle_fn(workflow, start):
                         raise ValueError(f"{workflow.name} start action failed")
-                    if not self.call_lifecycle_fn(workflow, stop):
+                    if stop and not self.call_lifecycle_fn(workflow, stop):
                         raise ValueError(f"{workflow.name} stop action failed")
                     logger.info(f"{workflow.name} action done.")
                 except Exception as e:
@@ -339,7 +339,24 @@ class BaseClient(UniversalDriver):
             return True
         return execute_start_function
 
+    def create_delay_function(self, func_name: str, seconds: float):
+        def execute_delay_function(use_node: Callable[[str], ModbusNodeBase]) -> bool:
+            print(f"延时等待 {seconds} 秒...")
+            time.sleep(seconds)
+            return True
+        self.function_name[func_name] = execute_delay_function
+        return execute_delay_function
+
     def create_action_from_json(self, data: ActionJson):
+        # 延时等待类型：{"delay_seconds": 2, "func_name": "wait_2s"}
+        if "delay_seconds" in data:
+            print(f"创建延时 action: {data.get('func_name', 'delay')} = {data['delay_seconds']}s")
+            delay_fn = self.create_delay_function(
+                func_name=data.get("func_name", f"delay_{data['delay_seconds']}s"),
+                seconds=data["delay_seconds"]
+            )
+            return WorkflowAction(init=None, start=delay_fn, stop=None, cleanup=None)
+
         for i in data["address_function_to_create"]:
             self.create_address_function(**i)
         init = None

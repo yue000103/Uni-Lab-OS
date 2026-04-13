@@ -1,0 +1,118 @@
+# ============================================================
+# Modbus TCP 设备接入配置模板
+# ============================================================
+# 填写本文件后，运行 python modbus_workspace/generate.py <本文件>
+# 自动生成：CSV 地址映射 + JSON 工作流 + run.py + mock_server.py
+# ============================================================
+
+# ------ 1. 项目信息 ------
+project_name: my_device          # 英文，用于生成文件名（如 my_device.csv）
+
+# ------ 2. 连接参数 ------
+connection:
+  ip: 192.168.1.99               # PLC 的 IP 地址
+  port: 502                      # Modbus TCP 端口（通常 502）
+  slave_id: 1                    # 从站地址（通常 1）
+  skip_coil_addr_convert: true   # true = 标准 Modbus（推荐）
+                                 # false = 汇川/三菱等需要地址转换的 PLC
+
+# ------ 3. 节点定义（地址表）------
+# 每个节点 = PLC 上的一个可读写的点位
+#
+# 必填字段：
+#   name:       节点名称（英文大写+下划线，全局唯一）
+#   type:       coil | hold_register | input_register | discrete_input
+#   address:    Modbus 地址（整数）
+#
+# 选填字段：
+#   data_type:  INT16（默认） | FLOAT32 | STRING
+#   comment:    中文备注
+#
+nodes:
+  - name: PUMP_START
+    type: coil
+    address: 300
+    comment: 泵启动
+
+  - name: PUMP_DONE
+    type: coil
+    address: 310
+    comment: 泵完成标志
+
+  - name: SPEED_SET
+    type: hold_register
+    address: 100
+    data_type: INT16
+    comment: 速度设定值
+
+# ------ 4. 操作步骤 ------
+# 每个步骤 = 一个原子操作，有四种类型：
+#
+# 类型 1：write（写入即走，不等待）
+#   - name: 步骤名
+#     action: write
+#     node: 节点名           # 对应 nodes 中的 name
+#     value: true            # 写入的值（true/false/数字）
+#
+# 类型 2：write_and_poll（写入后轮询等待完成）
+#   - name: 步骤名
+#     action: write_and_poll
+#     write_node: 触发节点名  # 写入触发信号
+#     write_value: true
+#     poll_node: 反馈节点名   # 轮询此节点直到为 true
+#     reset_after: true      # 完成后是否复位反馈节点（写 false）
+#
+# 类型 3：delay（延时等待）
+#   - name: 步骤名
+#     action: delay
+#     seconds: 2             # 等待秒数
+#
+# 类型 4：write_register（写寄存器值）
+#   - name: 步骤名
+#     action: write_register
+#     node: 节点名
+#     value: 5000            # 写入的数值
+#
+steps:
+  - name: 设置速度
+    action: write_register
+    node: SPEED_SET
+    value: 100
+
+  - name: 启动泵等待完成
+    action: write_and_poll
+    write_node: PUMP_START
+    write_value: true
+    poll_node: PUMP_DONE
+    reset_after: true
+
+  - name: 等待2秒
+    action: delay
+    seconds: 2
+
+# ------ 5. 流程编排 ------
+# 将步骤组合成流程，流程之间可以互相引用
+# 执行顺序：从上到下
+#
+procedures:
+  泵操作流程:
+    - 设置速度
+    - 启动泵等待完成
+
+  完整流程:
+    - 泵操作流程
+    - 等待2秒
+
+# ------ 6. 执行入口 ------
+# 指定运行哪个流程（可以多个，按顺序执行）
+execute:
+  - 完整流程
+
+# ------ 7. 模拟器配置（可选）------
+# 定义模拟 PLC 的行为：哪个触发信号启动后，延时多久置位完成标志
+# 不填则模拟器只分配地址空间，不模拟逻辑
+#
+mock_logic:
+  - trigger_node: PUMP_START     # 检测此节点为 true 时触发
+    done_node: PUMP_DONE         # 延时后将此节点置为 true
+    delay_seconds: 3             # 模拟处理时间

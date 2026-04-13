@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"D:/project_python/Uni-Lab-OS_local\" -name \"*.py\" -path \"*/lib/*\" -type f 2>/dev/null | head -20)",
+      "Bash(cmd.exe /c \"dir D:\\\\\\\\project_python\\\\\\\\Uni-Lab-OS_local\\\\\\\\claudereadme\\\\\\\\guides\\\\\\\\modbus-tcp-json-workflow.md\")",
+      "Bash(cd:*)",
+      "Bash(python modbus_workspace/run.py --mock)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && python modbus_workspace/generate.py modbus_workspace/example_liquid_handler.yaml --output-dir modbus_workspace/generated_test)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && python modbus_workspace/generate.py modbus_workspace/example_liquid_handler.yaml --output-dir modbus_workspace/generated_test 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && python -c \"import yaml; print\\('ok'\\)\" 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && .venv/Scripts/python.exe -c \"import yaml; print\\('ok'\\)\" 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && .venv/Scripts/pip.exe install pyyaml 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && .venv/Scripts/python.exe modbus_workspace/generate.py modbus_workspace/example_liquid_handler.yaml --output-dir modbus_workspace/generated_test 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && .venv/Scripts/python.exe -c \"\nimport yaml\nwith open\\('modbus_workspace/example_liquid_handler.yaml', 'r', encoding='utf-8'\\) as f:\n    cfg = yaml.safe_load\\(f\\)\nstep_names = {s['name'] for s in cfg['steps']}\nproc_names = set\\(cfg.get\\('procedures', {}\\).keys\\(\\)\\)\nall_names = step_names | proc_names\nfor proc_name, items in cfg.get\\('procedures', {}\\).items\\(\\):\n    for item in items:\n        if item not in all_names:\n            print\\(f'MISS: proc={proc_name} ref={item}'\\)\n\" 2>&1)",
+      "Bash(cd D:/project_python/Uni-Lab-OS_local && .venv/Scripts/python.exe -c \"\nimport yaml\nwith open\\('modbus_workspace/example_liquid_handler.yaml', 'r', encoding='utf-8'\\) as f:\n    cfg = yaml.safe_load\\(f\\)\nstep_names = sorted\\([s['name'] for s in cfg['steps']]\\)\nfor s in step_names:\n    print\\(repr\\(s\\)\\)\nprint\\('---'\\)\nproc = cfg['procedures']\nfor pname, items in proc.items\\(\\):\n    for item in items:\n        print\\(repr\\(item\\)\\)\n\" 2>&1)"
+    ]
+  }
+}

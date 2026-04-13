@@ -1,0 +1,79 @@
+project_name: liquid_handler
+
+connection:
+  ip: 192.168.1.99
+  port: 502
+  slave_id: 1
+  skip_coil_addr_convert: true
+
+nodes:
+  # --- 蠕动泵 ---
+  - { name: PP_START,       type: coil,           address: 300, comment: 蠕动泵启动 }
+  - { name: PP_STOP,        type: coil,           address: 301, comment: 蠕动泵停止 }
+  - { name: PP_DONE,        type: coil,           address: 310, comment: 蠕动泵完成标志 }
+  - { name: PP_WASH_START,  type: coil,           address: 320, comment: 清洗液启动 }
+  - { name: PP_WASH_STOP,   type: coil,           address: 330, comment: 清洗液停止 }
+  - { name: PP_WASTE_START, type: coil,           address: 321, comment: 废液启动 }
+  - { name: PP_WASTE_STOP,  type: coil,           address: 331, comment: 废液停止 }
+  # --- 齿轮泵 ---
+  - { name: GP_START,       type: coil,           address: 306, comment: 齿轮泵启动 }
+  - { name: GP_DONE,        type: coil,           address: 316, comment: 齿轮泵完成标志 }
+  - { name: GP_TIME_LOW,    type: hold_register,  address: 102, data_type: INT16, comment: 齿轮泵时间低字(ms) }
+  - { name: GP_TIME_HIGH,   type: hold_register,  address: 103, data_type: INT16, comment: 齿轮泵时间高字(ms) }
+  # --- 注射针 ---
+  - { name: INJ_TOGGLE,     type: coil,           address: 307, comment: 注射针升降 }
+  # --- 阀门 ---
+  - { name: VALVE_VACUUM,   type: coil,           address: 400, comment: 真空阀 }
+  - { name: VALVE_VENT,     type: coil,           address: 401, comment: 通气阀 }
+  - { name: VALVE_DRAIN,    type: coil,           address: 402, comment: 排液阀 }
+
+steps:
+  # 蠕动泵相关
+  - { name: 开清洗液阀,       action: write,          node: PP_WASH_START,  value: true }
+  - { name: 开废液阀,         action: write,          node: PP_WASTE_START, value: true }
+  - { name: 启动蠕动泵等待完成, action: write_and_poll, write_node: PP_START, write_value: true, poll_node: PP_DONE, reset_after: true }
+  - { name: 关清洗液阀,       action: write,          node: PP_WASH_STOP,   value: true }
+  - { name: 关废液阀,         action: write,          node: PP_WASTE_STOP,  value: true }
+  # 注射针
+  - { name: 注射针下降,       action: write,          node: INJ_TOGGLE, value: true }
+  - { name: 注射针上升,       action: write,          node: INJ_TOGGLE, value: false }
+  - { name: 等待2秒,          action: delay,          seconds: 2 }
+  # 齿轮泵
+  - { name: 设置齿轮泵时间低字, action: write_register, node: GP_TIME_LOW,  value: 5000 }
+  - { name: 设置齿轮泵时间高字, action: write_register, node: GP_TIME_HIGH, value: 0 }
+  - { name: 启动齿轮泵等待完成, action: write_and_poll, write_node: GP_START, write_value: true, poll_node: GP_DONE, reset_after: true }
+
+procedures:
+  蠕动泵清洗:
+    - 开清洗液阀
+    - 开废液阀
+    - 启动蠕动泵等待完成
+    - 关清洗液阀
+    - 关废液阀
+
+  注射针操作:
+    - 注射针下降
+    - 等待2秒
+    - 注射针上升
+    - 等待2秒
+
+  齿轮泵喷淋:
+    - 设置齿轮泵时间低字
+    - 设置齿轮泵时间高字
+    - 启动齿轮泵等待完成
+
+  蠕动泵转移:
+    - 启动蠕动泵等待完成
+
+  完整液体处理流程:
+    - 蠕动泵清洗
+    - 注射针操作
+    - 齿轮泵喷淋
+    - 蠕动泵转移
+
+execute:
+  - 完整液体处理流程
+
+mock_logic:
+  - { trigger_node: PP_START, done_node: PP_DONE, delay_seconds: 3 }
+  - { trigger_node: GP_START, done_node: GP_DONE, delay_seconds: 5 }
